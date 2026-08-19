@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#FF6B35" />
+  <meta name="description" content="Ramdev Dosa – Daily Sales Entry App for tracking cash and online payments." />
+  <title>Ramdev Dosa – Sales Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Splash Screen -->
+  <div id="splash-screen">
+    <div class="splash-logo">
+      <div class="splash-icon">🍽️</div>
+      <h1>Ramdev Dosa</h1>
+      <p>Sales Tracker</p>
+    </div>
+  </div>
+
+  <!-- Setup Modal (Google Sheet URL) -->
+  <div id="setup-modal" class="modal hidden">
+    <div class="modal-overlay"></div>
+    <div class="modal-card setup-card">
+      <div class="setup-icon">⚙️</div>
+      <h2>Setup Google Sheet</h2>
+      <p>Paste your Google Apps Script Web App URL to enable cloud sync.</p>
+      <label for="script-url-input">Web App URL</label>
+      <input type="url" id="script-url-input" placeholder="https://script.google.com/macros/s/..." />
+      <button class="btn btn-primary" id="save-setup-btn">Save & Continue</button>
+      <button class="btn btn-ghost" id="skip-setup-btn">Skip for now (local only)</button>
+      <div class="setup-help">
+        <details>
+          <summary>How to set up Google Sheet sync?</summary>
+          <ol>
+            <li>Open your Google Sheet</li>
+            <li>Click <strong>Extensions → Apps Script</strong></li>
+            <li>Paste the script from the <code>apps-script.js</code> file</li>
+            <li>Click <strong>Deploy → New Deployment → Web App</strong></li>
+            <li>Set access to <strong>Anyone</strong>, then copy the URL here</li>
+          </ol>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="app" class="hidden">
+
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-content">
+        <div class="header-left">
+          <span class="header-icon">🍽️</span>
+          <div>
+            <h1 class="header-title">Ramdev Dosa</h1>
+            <p class="header-sub" id="sync-status">Local Mode</p>
+          </div>
+        </div>
+        <button class="settings-btn" id="open-settings-btn" title="Settings">⚙️</button>
+      </div>
+      <!-- Tab Bar -->
+      <nav class="tab-bar">
+        <button class="tab active" data-tab="entry" id="tab-entry">
+          <span class="tab-icon">✏️</span>
+          <span>Entry</span>
+        </button>
+        <button class="tab" data-tab="history" id="tab-history">
+          <span class="tab-icon">📋</span>
+          <span>History</span>
+        </button>
+        <button class="tab" data-tab="summary" id="tab-summary">
+          <span class="tab-icon">📊</span>
+          <span>Summary</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Tab: Entry -->
+    <section class="tab-content active" id="tab-content-entry">
+      <div class="page-scroll">
+        <div class="entry-card">
+          <div class="entry-header">
+            <h2>Daily Sales Entry</h2>
+            <p class="entry-date-label">Date</p>
+            <input type="date" id="entry-date" class="date-input" />
+          </div>
+
+          <div class="amount-fields">
+            <div class="amount-field cash-field">
+              <div class="field-icon">💵</div>
+              <label for="cash-amount">Cash Sales</label>
+              <div class="input-wrap">
+                <span class="currency">₹</span>
+                <input type="number" id="cash-amount" placeholder="0" min="0" inputmode="numeric" />
+              </div>
+            </div>
+
+            <div class="amount-field online-field">
+              <div class="field-icon">📱</div>
+              <label for="online-amount">Online Sales</label>
+              <div class="input-wrap">
+                <span class="currency">₹</span>
+                <input type="number" id="online-amount" placeholder="0" min="0" inputmode="numeric" />
+              </div>
+            </div>
+          </div>
+
+          <div class="total-preview" id="total-preview">
+            <div class="total-row">
+              <span>Cash</span>
+              <span id="preview-cash">₹0</span>
+            </div>
+            <div class="total-row">
+              <span>Online</span>
+              <span id="preview-online">₹0</span>
+            </div>
+            <div class="total-row total-grand">
+              <span>Total</span>
+              <span id="preview-total">₹0</span>
+            </div>
+          </div>
+
+          <button class="btn btn-submit" id="submit-btn">
+            <span class="btn-icon">💾</span>
+            <span>Save Entry</span>
+          </button>
+        </div>
+
+        <!-- Toast -->
+        <div id="toast" class="toast hidden"></div>
+      </div>
+    </section>
+
+    <!-- Tab: History -->
+    <section class="tab-content hidden" id="tab-content-history">
+      <div class="page-scroll">
+        <div class="section-header">
+          <h2>Past Entries</h2>
+          <div class="filter-row">
+            <input type="month" id="history-filter-month" class="month-filter" />
+            <button class="btn btn-sm btn-ghost" id="clear-filter-btn">All</button>
+          </div>
+        </div>
+        <div id="history-list" class="history-list">
+          <div class="empty-state">
+            <div class="empty-icon">📭</div>
+            <p>No entries yet.<br>Add your first entry!</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Summary -->
+    <section class="tab-content hidden" id="tab-content-summary">
+      <div class="page-scroll">
+        <div class="section-header">
+          <h2>Summary</h2>
+          <select id="summary-month-select" class="month-select"></select>
+        </div>
+        <div class="summary-cards">
+          <div class="summary-card cash-card">
+            <div class="summary-card-icon">💵</div>
+            <div class="summary-card-label">Total Cash</div>
+            <div class="summary-card-value" id="sum-cash">₹0</div>
+          </div>
+          <div class="summary-card online-card">
+            <div class="summary-card-icon">📱</div>
+            <div class="summary-card-label">Total Online</div>
+            <div class="summary-card-value" id="sum-online">₹0</div>
+          </div>
+          <div class="summary-card grand-card">
+            <div class="summary-card-icon">🏆</div>
+            <div class="summary-card-label">Grand Total</div>
+            <div class="summary-card-value" id="sum-grand">₹0</div>
+          </div>
+          <div class="summary-card days-card">
+            <div class="summary-card-icon">📅</div>
+            <div class="summary-card-label">Days Tracked</div>
+            <div class="summary-card-value" id="sum-days">0</div>
+          </div>
+        </div>
+
+        <div class="bar-chart-section">
+          <h3>Daily Breakdown</h3>
+          <div id="bar-chart" class="bar-chart"></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Edit Modal -->
+  <div id="edit-modal" class="modal hidden">
+    <div class="modal-overlay" id="edit-modal-overlay"></div>
+    <div class="modal-card">
+      <h3>Edit Entry</h3>
+      <p id="edit-date-label" class="edit-date-label"></p>
+      <label for="edit-cash">Cash (₹)</label>
+      <div class="input-wrap">
+        <span class="currency">₹</span>
+        <input type="number" id="edit-cash" placeholder="0" min="0" inputmode="numeric" />
+      </div>
+      <label for="edit-online">Online (₹)</label>
+      <div class="input-wrap" style="margin-top:8px">
+        <span class="currency">₹</span>
+        <input type="number" id="edit-online" placeholder="0" min="0" inputmode="numeric" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="cancel-edit-btn">Cancel</button>
+        <button class="btn btn-primary" id="save-edit-btn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirm Modal -->
+  <div id="delete-modal" class="modal hidden">
+    <div class="modal-overlay" id="delete-modal-overlay"></div>
+    <div class="modal-card">
+      <div class="delete-icon">🗑️</div>
+      <h3>Delete Entry?</h3>
+      <p id="delete-date-label">This will permanently remove this entry.</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="cancel-delete-btn">Cancel</button>
+        <button class="btn btn-danger" id="confirm-delete-btn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
