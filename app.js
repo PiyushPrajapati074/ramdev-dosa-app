@@ -1,16 +1,16 @@
 // ===================================
-//  RAMDEV DOSA – SALES TRACKER APP
+//  RAMDEV DOSA – SALES & EXPENSES APP
 //  app.js – Full application logic
 // ===================================
 
-const STORAGE_KEY   = 'ramdev_dosa_entries';
+const STORAGE_KEY    = 'ramdev_dosa_entries_v3';
 const SCRIPT_URL_KEY = 'ramdev_dosa_script_url';
 
 // ── State ──────────────────────────────────────────────────
 let entries       = loadEntries();
 let scriptUrl     = localStorage.getItem(SCRIPT_URL_KEY) || '';
-let editingKey    = null;   // date string being edited
-let deletingKey   = null;   // date string being deleted
+let editingKey    = null;
+let deletingKey   = null;
 let activeTab     = 'entry';
 
 // ── DOM Refs ───────────────────────────────────────────────
@@ -26,33 +26,39 @@ const openSettingsBtn = document.getElementById('open-settings-btn');
 const tabs          = document.querySelectorAll('.tab');
 const tabContents   = document.querySelectorAll('.tab-content');
 
-const entryDate     = document.getElementById('entry-date');
-const cashInput     = document.getElementById('cash-amount');
-const onlineInput   = document.getElementById('online-amount');
-const submitBtn     = document.getElementById('submit-btn');
-const previewCash   = document.getElementById('preview-cash');
-const previewOnline = document.getElementById('preview-online');
-const previewTotal  = document.getElementById('preview-total');
+const entryDate          = document.getElementById('entry-date');
+const cashIncomeInput    = document.getElementById('cash-income');
+const onlineIncomeInput  = document.getElementById('online-income');
+const cashExpenseInput   = document.getElementById('cash-expense');
+const onlineExpenseInput = document.getElementById('online-expense');
+const submitBtn          = document.getElementById('submit-btn');
 
-const historyFilter = document.getElementById('history-filter-month');
-const clearFilterBtn= document.getElementById('clear-filter-btn');
-const historyList   = document.getElementById('history-list');
+const historyFilter  = document.getElementById('history-filter-month');
+const clearFilterBtn = document.getElementById('clear-filter-btn');
+const historyList    = document.getElementById('history-list');
 
-const sumMonthSelect= document.getElementById('summary-month-select');
-const sumCash       = document.getElementById('sum-cash');
-const sumOnline     = document.getElementById('sum-online');
-const sumGrand      = document.getElementById('sum-grand');
-const sumDays       = document.getElementById('sum-days');
-const barChart      = document.getElementById('bar-chart');
+const sumMonthSelect   = document.getElementById('summary-month-select');
+const sumTotalSales    = document.getElementById('sum-total-sales');
+const sumCashSales     = document.getElementById('sum-cash-sales');
+const sumOnlineSales   = document.getElementById('sum-online-sales');
+const sumTotalExpenses = document.getElementById('sum-total-expenses');
+const sumGrossProfit   = document.getElementById('sum-gross-profit');
+const sumProfitMinus550= document.getElementById('sum-profit-minus550');
+const sumCut5Percent   = document.getElementById('sum-cut-5percent');
+const sumFinalProfit   = document.getElementById('sum-final-profit');
+const sumRatio         = document.getElementById('sum-ratio');
+const barChart         = document.getElementById('bar-chart');
 
-const editModal     = document.getElementById('edit-modal');
-const editDateLabel = document.getElementById('edit-date-label');
-const editCash      = document.getElementById('edit-cash');
-const editOnline    = document.getElementById('edit-online');
-const saveEditBtn   = document.getElementById('save-edit-btn');
-const cancelEditBtn = document.getElementById('cancel-edit-btn');
+const editModal        = document.getElementById('edit-modal');
+const editDateLabel    = document.getElementById('edit-date-label');
+const editCashIncome   = document.getElementById('edit-cash-income');
+const editOnlineIncome = document.getElementById('edit-online-income');
+const editCashExpense  = document.getElementById('edit-cash-expense');
+const editOnlineExpense= document.getElementById('edit-online-expense');
+const saveEditBtn      = document.getElementById('save-edit-btn');
+const cancelEditBtn    = document.getElementById('cancel-edit-btn');
 
-const deleteModal   = document.getElementById('delete-modal');
+const deleteModal     = document.getElementById('delete-modal');
 const deleteDateLabel = document.getElementById('delete-date-label');
 const confirmDeleteBtn= document.getElementById('confirm-delete-btn');
 const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
@@ -62,10 +68,8 @@ const toast         = document.getElementById('toast');
 
 // ── INIT ───────────────────────────────────────────────────
 window.addEventListener('DOMContentLoaded', () => {
-  // Set today's date
   entryDate.value = todayString();
 
-  // Show splash, then decide setup vs app
   setTimeout(() => {
     splash.classList.add('fade-out');
     setTimeout(() => {
@@ -76,14 +80,14 @@ window.addEventListener('DOMContentLoaded', () => {
         showApp();
       }
     }, 500);
-  }, 1800);
+  }, 1400);
 });
 
 // ── SETUP MODAL ────────────────────────────────────────────
 saveSetupBtn.addEventListener('click', () => {
   const url = scriptInput.value.trim();
   if (url && !url.startsWith('https://script.google.com')) {
-    showToast('⚠️ Enter a valid Google Apps Script URL', 'error');
+    showToast('⚠️ સાચું Google Apps Script URL ઉમેરો', 'error');
     return;
   }
   if (url) {
@@ -108,8 +112,8 @@ function showApp() {
   app.classList.remove('hidden');
   updateSyncBadge();
   renderHistory();
-  renderSummary();
   populateSummaryMonths();
+  renderSummary();
 }
 
 // ── TAB NAVIGATION ─────────────────────────────────────────
@@ -127,45 +131,50 @@ tabs.forEach(tab => {
   });
 });
 
-// ── LIVE PREVIEW ───────────────────────────────────────────
-function updatePreview() {
-  const cash   = parseNum(cashInput.value);
-  const online = parseNum(onlineInput.value);
-  const total  = cash + online;
-  previewCash.textContent   = formatRupee(cash);
-  previewOnline.textContent = formatRupee(online);
-  previewTotal.textContent  = formatRupee(total);
-}
-cashInput.addEventListener('input', updatePreview);
-onlineInput.addEventListener('input', updatePreview);
-
 // ── SUBMIT ENTRY ───────────────────────────────────────────
 submitBtn.addEventListener('click', async () => {
-  const date   = entryDate.value;
-  const cash   = parseNum(cashInput.value);
-  const online = parseNum(onlineInput.value);
+  const date     = entryDate.value;
+  const cashIn   = parseNum(cashIncomeInput.value);
+  const onlineIn = parseNum(onlineIncomeInput.value);
+  const cashExp  = parseNum(cashExpenseInput.value);
+  const onlineExp= parseNum(onlineExpenseInput.value);
 
-  if (!date) { showToast('📅 Please select a date', 'error'); return; }
-  if (cash === 0 && online === 0) { showToast('💰 Enter at least one amount', 'error'); return; }
+  if (!date) { showToast('📅 કૃપા કરીને તારીખ પસંદ કરો', 'error'); return; }
+  if (cashIn === 0 && onlineIn === 0 && cashExp === 0 && onlineExp === 0) {
+    showToast('💰 ઓછામાં ઓછી એક આવક અથવા ખર્ચ ઉમેરો', 'error'); return;
+  }
 
-  // Build entry (per row: one Cash row + one Online row, matching sheet format)
-  const entry = { date, cash, online, savedAt: new Date().toISOString() };
+  const totIn  = cashIn + onlineIn;
+  const totExp = cashExp + onlineExp;
+  const dailyNet = totIn - totExp;
+
+  const entry = {
+    date,
+    cashIncome: cashIn,
+    onlineIncome: onlineIn,
+    cashExpense: cashExp,
+    onlineExpense: onlineExp,
+    totalIncome: totIn,
+    totalExpense: totExp,
+    dailyNetProfit: dailyNet,
+    savedAt: new Date().toISOString()
+  };
 
   // Store locally
   entries[date] = entry;
   saveEntries();
 
-  // Try cloud sync
+  // Cloud sync
   await syncToSheet(entry);
 
   // Reset form
-  cashInput.value   = '';
-  onlineInput.value = '';
-  updatePreview();
+  cashIncomeInput.value    = '';
+  onlineIncomeInput.value  = '';
+  cashExpenseInput.value   = '';
+  onlineExpenseInput.value = '';
 
-  showToast('✅ Entry saved for ' + formatDateDisplay(date), 'success');
+  showToast('✅ એન્ટ્રી સેવ થઈ ગઈ: ' + formatDateDisplay(date), 'success');
 
-  // Refresh other tabs
   renderHistory();
   populateSummaryMonths();
   renderSummary();
@@ -179,7 +188,7 @@ clearFilterBtn.addEventListener('click', () => {
 });
 
 function renderHistory() {
-  const filterMonth = historyFilter.value; // "YYYY-MM" or ""
+  const filterMonth = historyFilter.value;
   let keys = Object.keys(entries).sort((a, b) => b.localeCompare(a));
 
   if (filterMonth) {
@@ -190,17 +199,24 @@ function renderHistory() {
     historyList.innerHTML = `
       <div class="empty-state">
         <div class="empty-icon">📭</div>
-        <p>No entries found.<br>${filterMonth ? 'Try a different month.' : 'Add your first entry!'}</p>
+        <p>કોઈ એન્ટ્રી મળી નથી.<br>${filterMonth ? 'બીજો મહિનો પસંદ કરો.' : 'નવી એન્ટ્રી ઉમેરો!'}</p>
       </div>`;
     return;
   }
 
   historyList.innerHTML = keys.map(key => {
-    const e    = entries[key];
-    const d    = new Date(key + 'T00:00:00');
-    const day  = d.getDate();
-    const mon  = d.toLocaleString('en-IN', { month: 'short' });
-    const total= e.cash + e.online;
+    const e     = entries[key];
+    const d     = new Date(key + 'T00:00:00');
+    const day   = d.getDate();
+    const mon   = d.toLocaleString('gu-IN', { month: 'short' });
+    const cIn   = e.cashIncome || e.cash || 0;
+    const oIn   = e.onlineIncome || e.online || 0;
+    const cExp  = e.cashExpense || 0;
+    const oExp  = e.onlineExpense || 0;
+    const totIn = e.totalIncome || (cIn + oIn);
+    const totExp= e.totalExpense || (cExp + oExp);
+    const dayNet= e.dailyNetProfit !== undefined ? e.dailyNetProfit : (totIn - totExp);
+
     return `
       <div class="history-item" data-key="${key}">
         <div class="history-date-badge">
@@ -209,26 +225,25 @@ function renderHistory() {
         </div>
         <div class="history-amounts">
           <div class="history-row">
-            <span class="label">💵 Cash</span>
-            <span class="val" style="color:var(--cash-color)">${formatRupee(e.cash)}</span>
+            <span class="label">📈 આવક: 💵 ${formatRupee(cIn)} | 📱 ${formatRupee(oIn)}</span>
+            <span class="val" style="color:var(--cash-color)">${formatRupee(totIn)}</span>
           </div>
           <div class="history-row">
-            <span class="label">📱 Online</span>
-            <span class="val" style="color:var(--online-color)">${formatRupee(e.online)}</span>
+            <span class="label">📉 ખર્ચ: 💸 ${formatRupee(cExp)} | 💳 ${formatRupee(oExp)}</span>
+            <span class="val" style="color:var(--expense-color)">${formatRupee(totExp)}</span>
           </div>
           <div class="history-total">
-            <span>Total</span>
-            <span style="color:var(--primary)">${formatRupee(total)}</span>
+            <span>દૈનિક ચોખ્ખો હિસાબ</span>
+            <span style="color:${dayNet >= 0 ? '#10B981' : '#EF4444'}">${formatRupee(dayNet)}</span>
           </div>
         </div>
         <div class="history-actions">
-          <button class="icon-btn edit-btn" data-key="${key}" title="Edit">✏️</button>
-          <button class="icon-btn del delete-btn" data-key="${key}" title="Delete">🗑️</button>
+          <button class="icon-btn edit-btn" data-key="${key}" title="સુધારો">✏️</button>
+          <button class="icon-btn del delete-btn" data-key="${key}" title="કાઢી નાખો">🗑️</button>
         </div>
       </div>`;
   }).join('');
 
-  // Attach events
   historyList.querySelectorAll('.edit-btn').forEach(btn =>
     btn.addEventListener('click', () => openEditModal(btn.dataset.key))
   );
@@ -242,23 +257,42 @@ function openEditModal(key) {
   editingKey = key;
   const e = entries[key];
   editDateLabel.textContent = '📅 ' + formatDateDisplay(key);
-  editCash.value   = e.cash   || '';
-  editOnline.value = e.online || '';
+  editCashIncome.value    = e.cashIncome || e.cash || '';
+  editOnlineIncome.value  = e.onlineIncome || e.online || '';
+  editCashExpense.value   = e.cashExpense || '';
+  editOnlineExpense.value = e.onlineExpense || '';
   editModal.classList.remove('hidden');
 }
 
 saveEditBtn.addEventListener('click', async () => {
   if (!editingKey) return;
-  const cash   = parseNum(editCash.value);
-  const online = parseNum(editOnline.value);
-  entries[editingKey] = { ...entries[editingKey], cash, online, updatedAt: new Date().toISOString() };
+  const cIn  = parseNum(editCashIncome.value);
+  const oIn  = parseNum(editOnlineIncome.value);
+  const cExp = parseNum(editCashExpense.value);
+  const oExp = parseNum(editOnlineExpense.value);
+  const totIn = cIn + oIn;
+  const totExp = cExp + oExp;
+
+  entries[editingKey] = {
+    ...entries[editingKey],
+    cashIncome: cIn,
+    onlineIncome: oIn,
+    cashExpense: cExp,
+    onlineExpense: oExp,
+    totalIncome: totIn,
+    totalExpense: totExp,
+    dailyNetProfit: totIn - totExp,
+    updatedAt: new Date().toISOString()
+  };
+
   saveEntries();
   await syncToSheet(entries[editingKey]);
+
   editModal.classList.add('hidden');
   editingKey = null;
   renderHistory();
   renderSummary();
-  showToast('✅ Entry updated', 'success');
+  showToast('✅ એન્ટ્રી સુધારાઈ ગઈ', 'success');
 });
 
 cancelEditBtn.addEventListener('click', () => {
@@ -273,7 +307,7 @@ document.getElementById('edit-modal-overlay').addEventListener('click', () => {
 // ── DELETE MODAL ───────────────────────────────────────────
 function openDeleteModal(key) {
   deletingKey = key;
-  deleteDateLabel.textContent = 'Delete entry for ' + formatDateDisplay(key) + '?';
+  deleteDateLabel.textContent = formatDateDisplay(key) + ' ની એન્ટ્રી કાયમ માટે કાઢી નાખવી છે?';
   deleteModal.classList.remove('hidden');
 }
 
@@ -286,7 +320,7 @@ confirmDeleteBtn.addEventListener('click', () => {
   renderHistory();
   populateSummaryMonths();
   renderSummary();
-  showToast('🗑️ Entry deleted', 'error');
+  showToast('🗑️ એન્ટ્રી કાઢી નાખી', 'error');
 });
 
 cancelDeleteBtn.addEventListener('click', () => {
@@ -305,7 +339,7 @@ function populateSummaryMonths() {
 
   sumMonthSelect.innerHTML = months.map(m => {
     const d = new Date(m + '-01');
-    const label = d.toLocaleString('en-IN', { month: 'long', year: 'numeric' });
+    const label = d.toLocaleString('gu-IN', { month: 'long', year: 'numeric' });
     return `<option value="${m}" ${m === current ? 'selected' : ''}>${label}</option>`;
   }).join('');
 
@@ -318,74 +352,120 @@ function renderSummary() {
   const month = sumMonthSelect.value;
   const keys  = Object.keys(entries).filter(k => !month || k.startsWith(month)).sort();
 
-  let totalCash = 0, totalOnline = 0, days = 0;
+  let totSales = 0, totCashSales = 0, totOnlineSales = 0;
+  let totExpenses = 0;
   const dayData = [];
 
   keys.forEach(k => {
-    const e = entries[k];
-    totalCash   += e.cash;
-    totalOnline += e.online;
-    days++;
-    dayData.push({ key: k, total: e.cash + e.online });
+    const e    = entries[k];
+    const cIn  = e.cashIncome || e.cash || 0;
+    const oIn  = e.onlineIncome || e.online || 0;
+    const cExp = e.cashExpense || 0;
+    const oExp = e.onlineExpense || 0;
+    const tIn  = e.totalIncome || (cIn + oIn);
+    const tExp = e.totalExpense || (cExp + oExp);
+
+    totCashSales   += cIn;
+    totOnlineSales += oIn;
+    totSales       += tIn;
+    totExpenses    += tExp;
+
+    dayData.push({ key: k, income: tIn, expense: tExp });
   });
 
-  sumCash.textContent   = formatRupee(totalCash);
-  sumOnline.textContent = formatRupee(totalOnline);
-  sumGrand.textContent  = formatRupee(totalCash + totalOnline);
-  sumDays.textContent   = days;
+  const totGrossProfit = totSales - totExpenses;
+  
+  // Apply ₹550 fixed deduction ONLY ONCE for the entire month (if entries exist)
+  const monthlyFixedDeduction = (keys.length > 0) ? 550 : 0;
+  const profitMinus550 = totGrossProfit - monthlyFixedDeduction;
 
-  // Bar chart
-  const maxVal = Math.max(...dayData.map(d => d.total), 1);
+  // 5% cut on remaining amount
+  const cut5Percent = profitMinus550 > 0 ? (profitMinus550 * 0.05) : 0;
+  
+  // Final Net Profit (remaining 95%)
+  const finalProfit = profitMinus550 - cut5Percent;
+
+  sumTotalSales.textContent    = formatRupee(totSales);
+  sumCashSales.textContent     = formatRupee(totCashSales);
+  sumOnlineSales.textContent   = formatRupee(totOnlineSales);
+  sumTotalExpenses.textContent = formatRupee(totExpenses);
+  sumGrossProfit.textContent   = formatRupee(totGrossProfit);
+  sumProfitMinus550.textContent= formatRupee(profitMinus550);
+  sumCut5Percent.textContent   = formatRupee(cut5Percent);
+  sumFinalProfit.textContent   = formatRupee(finalProfit);
+
+  // Income vs Expense Ratio %
+  const totalVolume = totSales + totExpenses;
+  if (totalVolume > 0) {
+    const incPct = Math.round((totSales / totalVolume) * 100);
+    const expPct = 100 - incPct;
+    sumRatio.textContent = `આવક ${incPct}% / ખર્ચ ${expPct}%`;
+  } else {
+    sumRatio.textContent = `આવક 0% / ખર્ચ 0%`;
+  }
+
+  // Dual Bar Chart (Sales vs Expenses)
+  const maxVal = Math.max(...dayData.map(d => Math.max(d.income, d.expense)), 1);
   barChart.innerHTML = dayData.length === 0
-    ? '<div class="empty-state" style="padding:20px"><p>No data for this month.</p></div>'
+    ? '<div class="empty-state" style="padding:20px"><p>આ મહિનાનો કોઈ ડેટા નથી.</p></div>'
     : dayData.map(d => {
-        const pct = Math.round((d.total / maxVal) * 100);
-        const dateD = new Date(d.key + 'T00:00:00');
-        const label = dateD.getDate() + '/' + (dateD.getMonth() + 1);
+        const incPct = Math.round((d.income / maxVal) * 100);
+        const expPct = Math.round((d.expense / maxVal) * 100);
+        const dateD  = new Date(d.key + 'T00:00:00');
+        const label  = dateD.getDate() + '/' + (dateD.getMonth() + 1);
         return `
           <div class="bar-row">
             <span class="bar-date">${label}</span>
             <div class="bar-track">
-              <div class="bar-fill" style="width:${pct}%"></div>
+              <div class="bar-fill-income" style="width:${incPct}%" title="આવક: ${formatRupee(d.income)}"></div>
+              <div class="bar-fill-expense" style="width:${expPct}%" title="ખર્ચ: ${formatRupee(d.expense)}"></div>
             </div>
-            <span class="bar-val">${formatRupeeShort(d.total)}</span>
+            <span class="bar-val">${formatRupeeShort(d.income)} / ${formatRupeeShort(d.expense)}</span>
           </div>`;
       }).join('');
 }
 
 // ── GOOGLE SHEET SYNC ──────────────────────────────────────
-// NOTE: Google Apps Script doesn't support CORS preflight (OPTIONS).
-// We use 'no-cors' mode which means the browser won't expose the response,
-// but the POST still reaches the server and data is saved.
-// We send data as a simple text body (not application/json) to avoid preflight.
 async function syncToSheet(entry) {
   if (!scriptUrl) return;
 
   updateSyncBadge('syncing');
   try {
-    // Build payload as plain text JSON — sent with text/plain to avoid CORS preflight
-    const rows = [];
-    if (entry.cash   > 0) rows.push([entry.date, entry.cash,   'Cash']);
-    if (entry.online > 0) rows.push([entry.date, entry.online, 'Online']);
+    const cIn  = entry.cashIncome || entry.cash || 0;
+    const oIn  = entry.onlineIncome || entry.online || 0;
+    const cExp = entry.cashExpense || 0;
+    const oExp = entry.onlineExpense || 0;
+    const tIn  = entry.totalIncome || (cIn + oIn);
+    const tExp = entry.totalExpense || (cExp + oExp);
+    const dailyNet = tIn - tExp;
 
-    const payload = JSON.stringify({ action: 'upsert', date: entry.date, rows });
+    const payload = JSON.stringify({
+      action: 'upsert',
+      date: entry.date,
+      data: {
+        date: entry.date,
+        cashIncome: cIn,
+        onlineIncome: oIn,
+        cashExpense: cExp,
+        onlineExpense: oExp,
+        totalIncome: tIn,
+        totalExpense: tExp,
+        dailyNetProfit: dailyNet
+      }
+    });
 
-    // Use no-cors + text/plain — this avoids the CORS preflight OPTIONS request
-    // The request WILL reach Apps Script even though we can't read the response
     await fetch(scriptUrl, {
       method: 'POST',
-      mode: 'no-cors',          // ← KEY FIX: bypasses CORS preflight
-      headers: { 'Content-Type': 'text/plain' },  // ← simple header = no preflight
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
       body: payload,
     });
 
-    // With no-cors we can't read the response, but if no network error = success
     updateSyncBadge('on');
-    console.log('Synced to sheet:', entry.date);
   } catch (err) {
     console.warn('Sync failed:', err);
     updateSyncBadge('off');
-    showToast('⚠️ Saved locally – cloud sync failed', 'error');
+    showToast('⚠️ લોકલ સેવ થયું – ક્લાઉડ સિંક નિષ્ફળ', 'error');
   }
 }
 
@@ -396,13 +476,13 @@ function updateSyncBadge(state) {
     return;
   }
   if (state === 'syncing') {
-    syncStatus.innerHTML = '<span class="spinner"></span> Syncing…';
+    syncStatus.innerHTML = '<span class="spinner"></span> સિંકિંગ…';
     syncStatus.className = 'header-sub cloud-off';
   } else if (state === 'on') {
     syncStatus.textContent = '✅ Cloud Synced';
     syncStatus.className = 'header-sub cloud-on';
   } else {
-    syncStatus.textContent = '☁️ Sync Failed';
+    syncStatus.textContent = '☁️ સિંક નિષ્ફળ';
     syncStatus.className = 'header-sub cloud-off';
   }
 }
@@ -413,7 +493,6 @@ function showToast(msg, type = '') {
   clearTimeout(toastTimer);
   toast.textContent = msg;
   toast.className   = 'toast ' + type;
-  // force reflow
   void toast.offsetWidth;
   toast.classList.add('show');
   toastTimer = setTimeout(() => {
@@ -424,8 +503,12 @@ function showToast(msg, type = '') {
 
 // ── STORAGE ────────────────────────────────────────────────
 function loadEntries() {
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
-  catch { return {}; }
+  try {
+    const v3 = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (v3) return v3;
+    const v2 = JSON.parse(localStorage.getItem('ramdev_dosa_entries_v2')) || {};
+    return v2;
+  } catch { return {}; }
 }
 function saveEntries() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
@@ -446,16 +529,21 @@ function parseNum(v) {
 }
 
 function formatRupee(n) {
-  return '₹' + n.toLocaleString('en-IN');
+  const isNeg = n < 0;
+  const absN = Math.abs(n);
+  return (isNeg ? '-₹' : '₹') + Math.round(absN).toLocaleString('en-IN');
 }
 
 function formatRupeeShort(n) {
-  if (n >= 100000) return '₹' + (n / 100000).toFixed(1) + 'L';
-  if (n >= 1000)   return '₹' + (n / 1000).toFixed(1) + 'k';
-  return '₹' + n;
+  const isNeg = n < 0;
+  const absN = Math.abs(n);
+  let str = '₹' + Math.round(absN);
+  if (absN >= 100000) str = '₹' + (absN / 100000).toFixed(1) + 'L';
+  else if (absN >= 1000) str = '₹' + (absN / 1000).toFixed(1) + 'k';
+  return isNeg ? '-' + str : str;
 }
 
 function formatDateDisplay(dateStr) {
   const d = new Date(dateStr + 'T00:00:00');
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString('gu-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 }

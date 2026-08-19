@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="gu">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FF6B35" />
-  <meta name="description" content="Ramdev Dosa – Daily Sales Entry App for tracking cash and online payments." />
-  <title>Ramdev Dosa – Sales Tracker</title>
+  <meta name="description" content="રામદેવ ઢોસા – આવક અને ખર્ચ હિસાબ ટ્રેકર" />
+  <title>રામદેવ ઢોસા – સેલ્સ અને ખર્ચ ટ્રેકર</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -17,8 +17,8 @@
   <div id="splash-screen">
     <div class="splash-logo">
       <div class="splash-icon">🍽️</div>
-      <h1>Ramdev Dosa</h1>
-      <p>Sales Tracker</p>
+      <h1>રામદેવ ઢોસા</h1>
+      <p>આવક અને ખર્ચ હિસાબ</p>
     </div>
   </div>
 
@@ -27,21 +27,21 @@
     <div class="modal-overlay"></div>
     <div class="modal-card setup-card">
       <div class="setup-icon">⚙️</div>
-      <h2>Setup Google Sheet</h2>
-      <p>Paste your Google Apps Script Web App URL to enable cloud sync.</p>
+      <h2>ગુગલ શીટ સેટઅપ (Setup)</h2>
+      <p>ક્લાઉડ સિંક ચાલુ કરવા ગુગલ એપ સ્ક્રિપ્ટ Web App URL પેસ્ટ કરો.</p>
       <label for="script-url-input">Web App URL</label>
       <input type="url" id="script-url-input" placeholder="https://script.google.com/macros/s/..." />
-      <button class="btn btn-primary" id="save-setup-btn">Save & Continue</button>
-      <button class="btn btn-ghost" id="skip-setup-btn">Skip for now (local only)</button>
+      <button class="btn btn-primary" id="save-setup-btn">સેવ કરો અને આગળ વધો</button>
+      <button class="btn btn-ghost" id="skip-setup-btn">હમણાં સ્કિપ કરો (Local Only)</button>
       <div class="setup-help">
         <details>
-          <summary>How to set up Google Sheet sync?</summary>
+          <summary>ગુગલ શીટ સિંક કેવી રીતે સેટ કરવું?</summary>
           <ol>
-            <li>Open your Google Sheet</li>
-            <li>Click <strong>Extensions → Apps Script</strong></li>
-            <li>Paste the script from the <code>apps-script.js</code> file</li>
-            <li>Click <strong>Deploy → New Deployment → Web App</strong></li>
-            <li>Set access to <strong>Anyone</strong>, then copy the URL here</li>
+            <li>તમારી Google Sheet ખોલો</li>
+            <li><strong>Extensions → Apps Script</strong> પર ક્લિક કરો</li>
+            <li><code>apps-script.js</code> નો સ્ક્રિપ્ટ કોડ પેસ્ટ કરો</li>
+            <li><strong>Deploy → New Deployment → Web App</strong> કરો</li>
+            <li>Access: <strong>Anyone</strong> સેટ કરી <code>/exec</code> URL અહીં ઉમેરો</li>
           </ol>
         </details>
       </div>
@@ -57,25 +57,25 @@
         <div class="header-left">
           <span class="header-icon">🍽️</span>
           <div>
-            <h1 class="header-title">Ramdev Dosa</h1>
+            <h1 class="header-title">રામદેવ ઢોસા</h1>
             <p class="header-sub" id="sync-status">Local Mode</p>
           </div>
         </div>
-        <button class="settings-btn" id="open-settings-btn" title="Settings">⚙️</button>
+        <button class="settings-btn" id="open-settings-btn" title="સેટિંગ્સ">⚙️</button>
       </div>
       <!-- Tab Bar -->
       <nav class="tab-bar">
         <button class="tab active" data-tab="entry" id="tab-entry">
           <span class="tab-icon">✏️</span>
-          <span>Entry</span>
+          <span>એન્ટ્રી (Entry)</span>
         </button>
         <button class="tab" data-tab="history" id="tab-history">
           <span class="tab-icon">📋</span>
-          <span>History</span>
+          <span>ઇતિહાસ (History)</span>
         </button>
         <button class="tab" data-tab="summary" id="tab-summary">
           <span class="tab-icon">📊</span>
-          <span>Summary</span>
+          <span>હિસાબ (Summary)</span>
         </button>
       </nav>
     </header>
@@ -85,49 +85,62 @@
       <div class="page-scroll">
         <div class="entry-card">
           <div class="entry-header">
-            <h2>Daily Sales Entry</h2>
-            <p class="entry-date-label">Date</p>
+            <h2>દૈનિક એન્ટ્રી (Daily Entry)</h2>
+            <p class="entry-date-label">તારીખ (Date)</p>
             <input type="date" id="entry-date" class="date-input" />
           </div>
 
+          <!-- Income Section -->
+          <div class="section-divider income-divider">
+            <span>📈 આવક (INCOME / SALES)</span>
+          </div>
           <div class="amount-fields">
             <div class="amount-field cash-field">
               <div class="field-icon">💵</div>
-              <label for="cash-amount">Cash Sales</label>
+              <label for="cash-income">રોકડ આવક (Cash)</label>
               <div class="input-wrap">
                 <span class="currency">₹</span>
-                <input type="number" id="cash-amount" placeholder="0" min="0" inputmode="numeric" />
+                <input type="number" id="cash-income" placeholder="0" min="0" inputmode="numeric" />
               </div>
             </div>
 
             <div class="amount-field online-field">
               <div class="field-icon">📱</div>
-              <label for="online-amount">Online Sales</label>
+              <label for="online-income">ઓનલાઈન આવક (Online)</label>
               <div class="input-wrap">
                 <span class="currency">₹</span>
-                <input type="number" id="online-amount" placeholder="0" min="0" inputmode="numeric" />
+                <input type="number" id="online-income" placeholder="0" min="0" inputmode="numeric" />
               </div>
             </div>
           </div>
 
-          <div class="total-preview" id="total-preview">
-            <div class="total-row">
-              <span>Cash</span>
-              <span id="preview-cash">₹0</span>
+          <!-- Expense Section -->
+          <div class="section-divider expense-divider">
+            <span>📉 ખર્ચ (EXPENSES)</span>
+          </div>
+          <div class="amount-fields">
+            <div class="amount-field expense-cash-field">
+              <div class="field-icon">💸</div>
+              <label for="cash-expense">રોકડ ખર્ચ (Cash)</label>
+              <div class="input-wrap">
+                <span class="currency">₹</span>
+                <input type="number" id="cash-expense" placeholder="0" min="0" inputmode="numeric" />
+              </div>
             </div>
-            <div class="total-row">
-              <span>Online</span>
-              <span id="preview-online">₹0</span>
-            </div>
-            <div class="total-row total-grand">
-              <span>Total</span>
-              <span id="preview-total">₹0</span>
+
+            <div class="amount-field expense-online-field">
+              <div class="field-icon">💳</div>
+              <label for="online-expense">ઓનલાઈન ખર્ચ (Online)</label>
+              <div class="input-wrap">
+                <span class="currency">₹</span>
+                <input type="number" id="online-expense" placeholder="0" min="0" inputmode="numeric" />
+              </div>
             </div>
           </div>
 
           <button class="btn btn-submit" id="submit-btn">
             <span class="btn-icon">💾</span>
-            <span>Save Entry</span>
+            <span>એન્ટ્રી સેવ કરો (Save Entry)</span>
           </button>
         </div>
 
@@ -140,16 +153,16 @@
     <section class="tab-content hidden" id="tab-content-history">
       <div class="page-scroll">
         <div class="section-header">
-          <h2>Past Entries</h2>
+          <h2>પાછલી એન્ટ્રીઓ (History)</h2>
           <div class="filter-row">
             <input type="month" id="history-filter-month" class="month-filter" />
-            <button class="btn btn-sm btn-ghost" id="clear-filter-btn">All</button>
+            <button class="btn btn-sm btn-ghost" id="clear-filter-btn">બધા (All)</button>
           </div>
         </div>
         <div id="history-list" class="history-list">
           <div class="empty-state">
             <div class="empty-icon">📭</div>
-            <p>No entries yet.<br>Add your first entry!</p>
+            <p>કોઈ એન્ટ્રી મળી નથી.<br>નવી એન્ટ્રી ઉમેરો!</p>
           </div>
         </div>
       </div>
@@ -159,34 +172,59 @@
     <section class="tab-content hidden" id="tab-content-summary">
       <div class="page-scroll">
         <div class="section-header">
-          <h2>Summary</h2>
+          <h2>મહિનાનો હિસાબ (Summary)</h2>
           <select id="summary-month-select" class="month-select"></select>
         </div>
         <div class="summary-cards">
+          <div class="summary-card grand-card">
+            <div class="summary-card-icon">💰</div>
+            <div class="summary-card-label">કુલ વેચાણ (Total Sales)</div>
+            <div class="summary-card-value" id="sum-total-sales">₹0</div>
+          </div>
           <div class="summary-card cash-card">
             <div class="summary-card-icon">💵</div>
-            <div class="summary-card-label">Total Cash</div>
-            <div class="summary-card-value" id="sum-cash">₹0</div>
+            <div class="summary-card-label">રોકડ આવક (Cash Sales)</div>
+            <div class="summary-card-value" id="sum-cash-sales">₹0</div>
           </div>
           <div class="summary-card online-card">
             <div class="summary-card-icon">📱</div>
-            <div class="summary-card-label">Total Online</div>
-            <div class="summary-card-value" id="sum-online">₹0</div>
+            <div class="summary-card-label">ઓનલાઈન આવક (Online Sales)</div>
+            <div class="summary-card-value" id="sum-online-sales">₹0</div>
           </div>
-          <div class="summary-card grand-card">
+          <div class="summary-card expense-card">
+            <div class="summary-card-icon">💸</div>
+            <div class="summary-card-label">કુલ ખર્ચ (Total Expenses)</div>
+            <div class="summary-card-value" id="sum-total-expenses">₹0</div>
+          </div>
+          <div class="summary-card profit-card">
+            <div class="summary-card-icon">📈</div>
+            <div class="summary-card-label">ચોખ્ખો નફો (Gross Profit)</div>
+            <div class="summary-card-value" id="sum-gross-profit">₹0</div>
+          </div>
+          <div class="summary-card minus550-card">
+            <div class="summary-card-icon">🏷️</div>
+            <div class="summary-card-label">નફો (- ₹550 માસિક)</div>
+            <div class="summary-card-value" id="sum-profit-minus550">₹0</div>
+          </div>
+          <div class="summary-card percent5-card">
+            <div class="summary-card-icon">✂️</div>
+            <div class="summary-card-label">5% કપાત રકમ (5% Cut)</div>
+            <div class="summary-card-value" id="sum-cut-5percent">₹0</div>
+          </div>
+          <div class="summary-card ratio-card">
+            <div class="summary-card-icon">📊</div>
+            <div class="summary-card-label">આવક vs ખર્ચ %</div>
+            <div class="summary-card-value" id="sum-ratio">100% / 0%</div>
+          </div>
+          <div class="summary-card final-profit-card">
             <div class="summary-card-icon">🏆</div>
-            <div class="summary-card-label">Grand Total</div>
-            <div class="summary-card-value" id="sum-grand">₹0</div>
-          </div>
-          <div class="summary-card days-card">
-            <div class="summary-card-icon">📅</div>
-            <div class="summary-card-label">Days Tracked</div>
-            <div class="summary-card-value" id="sum-days">0</div>
+            <div class="summary-card-label">આખરી ચોખ્ખો નફો (Final Net Profit)</div>
+            <div class="summary-card-value" id="sum-final-profit">₹0</div>
           </div>
         </div>
 
         <div class="bar-chart-section">
-          <h3>Daily Breakdown</h3>
+          <h3>દૈનિક ચાર્ટ (આવક vs ખર્ચ)</h3>
           <div id="bar-chart" class="bar-chart"></div>
         </div>
       </div>
@@ -198,21 +236,40 @@
   <div id="edit-modal" class="modal hidden">
     <div class="modal-overlay" id="edit-modal-overlay"></div>
     <div class="modal-card">
-      <h3>Edit Entry</h3>
+      <h3>એન્ટ્રી સુધારો (Edit Entry)</h3>
       <p id="edit-date-label" class="edit-date-label"></p>
-      <label for="edit-cash">Cash (₹)</label>
+      
+      <div class="section-divider income-divider" style="margin-top:0">
+        <span>📈 આવક (INCOME)</span>
+      </div>
+      <label for="edit-cash-income">રોકડ આવક (₹)</label>
       <div class="input-wrap">
         <span class="currency">₹</span>
-        <input type="number" id="edit-cash" placeholder="0" min="0" inputmode="numeric" />
+        <input type="number" id="edit-cash-income" placeholder="0" min="0" inputmode="numeric" />
       </div>
-      <label for="edit-online">Online (₹)</label>
-      <div class="input-wrap" style="margin-top:8px">
+      <label for="edit-online-income" style="margin-top:8px">ઓનલાઈન આવક (₹)</label>
+      <div class="input-wrap">
         <span class="currency">₹</span>
-        <input type="number" id="edit-online" placeholder="0" min="0" inputmode="numeric" />
+        <input type="number" id="edit-online-income" placeholder="0" min="0" inputmode="numeric" />
       </div>
+
+      <div class="section-divider expense-divider" style="margin-top:14px">
+        <span>📉 ખર્ચ (EXPENSE)</span>
+      </div>
+      <label for="edit-cash-expense">રોકડ ખર્ચ (₹)</label>
+      <div class="input-wrap">
+        <span class="currency">₹</span>
+        <input type="number" id="edit-cash-expense" placeholder="0" min="0" inputmode="numeric" />
+      </div>
+      <label for="edit-online-expense" style="margin-top:8px">ઓનલાઈન ખર્ચ (₹)</label>
+      <div class="input-wrap">
+        <span class="currency">₹</span>
+        <input type="number" id="edit-online-expense" placeholder="0" min="0" inputmode="numeric" />
+      </div>
+
       <div class="modal-actions">
-        <button class="btn btn-ghost" id="cancel-edit-btn">Cancel</button>
-        <button class="btn btn-primary" id="save-edit-btn">Save</button>
+        <button class="btn btn-ghost" id="cancel-edit-btn">રદ કરો (Cancel)</button>
+        <button class="btn btn-primary" id="save-edit-btn">સેવ કરો (Save)</button>
       </div>
     </div>
   </div>
@@ -222,11 +279,11 @@
     <div class="modal-overlay" id="delete-modal-overlay"></div>
     <div class="modal-card">
       <div class="delete-icon">🗑️</div>
-      <h3>Delete Entry?</h3>
-      <p id="delete-date-label">This will permanently remove this entry.</p>
+      <h3>એન્ટ્રી કાઢી નાખવી છે?</h3>
+      <p id="delete-date-label">આ એન્ટ્રી કાયમ માટે નીકળી જશે.</p>
       <div class="modal-actions">
-        <button class="btn btn-ghost" id="cancel-delete-btn">Cancel</button>
-        <button class="btn btn-danger" id="confirm-delete-btn">Delete</button>
+        <button class="btn btn-ghost" id="cancel-delete-btn">રદ કરો</button>
+        <button class="btn btn-danger" id="confirm-delete-btn">કાઢી નાખો</button>
       </div>
     </div>
   </div>
