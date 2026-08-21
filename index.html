@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FF6B35" />
-  <meta name="description" content="રામદેવ ઢોસા – આવક અને ખર્ચ હિસાબ ટ્રેકર" />
-  <title>રામદેવ ઢોસા – સેલ્સ અને ખર્ચ ટ્રેકર</title>
+  <meta name="description" content="રામદેવ ઢોસા – આવક, ખર્ચ અને પગાર હિસાબ ટ્રેકર" />
+  <title>રામદેવ ઢોસા – સેલ્સ, ખર્ચ અને પગાર ટ્રેકર</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -18,7 +18,7 @@
     <div class="splash-logo">
       <div class="splash-icon">🍽️</div>
       <h1>રામદેવ ઢોસા</h1>
-      <p>આવક અને ખર્ચ હિસાબ</p>
+      <p>આવક, ખર્ચ અને પગાર હિસાબ</p>
     </div>
   </div>
 
@@ -67,15 +67,19 @@
       <nav class="tab-bar">
         <button class="tab active" data-tab="entry" id="tab-entry">
           <span class="tab-icon">✏️</span>
-          <span>એન્ટ્રી (Entry)</span>
+          <span>એન્ટ્રી</span>
         </button>
         <button class="tab" data-tab="history" id="tab-history">
           <span class="tab-icon">📋</span>
-          <span>ઇતિહાસ (History)</span>
+          <span>ઇતિહાસ</span>
+        </button>
+        <button class="tab" data-tab="salary" id="tab-salary">
+          <span class="tab-icon">👥</span>
+          <span>પગાર</span>
         </button>
         <button class="tab" data-tab="summary" id="tab-summary">
           <span class="tab-icon">📊</span>
-          <span>હિસાબ (Summary)</span>
+          <span>હિસાબ</span>
         </button>
       </nav>
     </header>
@@ -168,6 +172,57 @@
       </div>
     </section>
 
+    <!-- Tab: Salary -->
+    <section class="tab-content hidden" id="tab-content-salary">
+      <div class="page-scroll">
+
+        <!-- Staff List Banner & Add Staff Button -->
+        <div class="section-header">
+          <h2>કર્મચારી સેટઅપ (Staff)</h2>
+          <button class="btn btn-sm btn-primary" id="open-add-staff-btn">+ નવો કર્મચારી</button>
+        </div>
+        <div id="staff-chips" class="staff-chips-container"></div>
+
+        <!-- Salary / Advance Entry Card -->
+        <div class="entry-card" style="margin-top:16px">
+          <div class="entry-header">
+            <h2>એડવાન્સ / પગાર ચુકવણી</h2>
+          </div>
+
+          <label for="salary-date" class="entry-date-label">તારીખ (Date)</label>
+          <input type="date" id="salary-date" class="date-input" />
+
+          <label for="salary-staff-select" class="entry-date-label" style="margin-top:12px">કર્મચારી (Staff Member)</label>
+          <select id="salary-staff-select" class="date-input"></select>
+
+          <label for="salary-amount" class="entry-date-label" style="margin-top:12px">રકમ (Amount ₹)</label>
+          <div class="input-wrap" style="background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); padding:6px 12px">
+            <span class="currency">₹</span>
+            <input type="number" id="salary-amount" placeholder="0" min="0" inputmode="numeric" style="font-size:20px; font-weight:700" />
+          </div>
+
+          <button class="btn btn-submit" id="save-salary-entry-btn">
+            <span class="btn-icon">💾</span>
+            <span>પગાર/એડવાન્સ સેવ કરો</span>
+          </button>
+        </div>
+
+        <!-- Monthly Staff Ledger / Balance -->
+        <div class="section-header" style="margin-top:24px">
+          <h2>માસિક કર્મચારી હિસાબ (Ledger)</h2>
+          <input type="month" id="salary-ledger-month" class="month-filter" />
+        </div>
+        <div id="staff-ledger-cards" class="history-list"></div>
+
+        <!-- Salary Transactions History -->
+        <div class="section-header" style="margin-top:24px">
+          <h2>પગાર / એડવાન્સ હિસ્ટ્રી Log</h2>
+        </div>
+        <div id="salary-history-list" class="history-list"></div>
+
+      </div>
+    </section>
+
     <!-- Tab: Summary -->
     <section class="tab-content hidden" id="tab-content-summary">
       <div class="page-scroll">
@@ -195,6 +250,11 @@
             <div class="summary-card-icon">💸</div>
             <div class="summary-card-label">કુલ ખર્ચ (Total Expenses)</div>
             <div class="summary-card-value" id="sum-total-expenses">₹0</div>
+          </div>
+          <div class="summary-card salary-exp-card">
+            <div class="summary-card-icon">👥</div>
+            <div class="summary-card-label">કુલ આપેલ પગાર/એડવાન્સ</div>
+            <div class="summary-card-value" id="sum-total-salary-exp">₹0</div>
           </div>
           <div class="summary-card profit-card">
             <div class="summary-card-icon">📈</div>
@@ -232,7 +292,28 @@
 
   </div>
 
-  <!-- Edit Modal -->
+  <!-- Add Staff Modal -->
+  <div id="add-staff-modal" class="modal hidden">
+    <div class="modal-overlay" id="add-staff-overlay"></div>
+    <div class="modal-card">
+      <h3>નવો કર્મચારી ઉમેરો (Add Staff)</h3>
+      <label for="new-staff-name" style="margin-top:12px">કર્મચારીનું નામ (Staff Name)</label>
+      <input type="text" id="new-staff-name" placeholder="દા.ત. રમેશભાઈ" class="date-input" />
+
+      <label for="new-staff-salary" style="margin-top:8px">નક્કી કરેલ માસિક પગાર (Monthly Salary ₹)</label>
+      <div class="input-wrap">
+        <span class="currency">₹</span>
+        <input type="number" id="new-staff-salary" placeholder="15000" min="0" inputmode="numeric" />
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="cancel-add-staff-btn">રદ કરો</button>
+        <button class="btn btn-primary" id="save-new-staff-btn">ઉમેરો (Add Staff)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Entry Modal -->
   <div id="edit-modal" class="modal hidden">
     <div class="modal-overlay" id="edit-modal-overlay"></div>
     <div class="modal-card">

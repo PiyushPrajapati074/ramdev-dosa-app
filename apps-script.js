@@ -1,20 +1,14 @@
 /**
- * RAMDEV DOSA – Google Apps Script Backend
- * ========================================
- * Daily entries stored cleanly with Sales, Expenses & Daily Net Profit.
+ * RAMDEV DOSA – Google Apps Script Backend (Sales + Expenses + Salary Log)
+ * =======================================================================
  *
- * Sheet Columns:
- *  1. Date
- *  2. Cash Sales (₹)
- *  3. Online Sales (₹)
- *  4. Total Sales (₹)
- *  5. Cash Expense (₹)
- *  6. Online Expense (₹)
- *  7. Total Expenses (₹)
- *  8. Daily Net Profit (₹)
+ * Sheet Tabs:
+ *  1. Sheet1 (Daily Sales & Expenses)
+ *  2. Salary_Log (Salary / Advance Payments)
  */
 
-const SHEET_NAME = 'Sheet1';
+const SHEET_NAME        = 'Sheet1';
+const SALARY_SHEET_NAME = 'Salary_Log';
 
 function doPost(e) {
   try {
@@ -24,9 +18,11 @@ function doPost(e) {
 
     if (action === 'upsert') {
       return upsertEntry(body.date, body.data);
+    } else if (action === 'salary_upsert') {
+      return upsertSalaryEntry(body.data);
     }
 
-    return jsonResponse({ success: false, error: 'Unknown action' });
+    return jsonResponse({ success: false, error: 'Unknown action: ' + action });
 
   } catch (err) {
     console.error('doPost error:', err.message);
@@ -37,9 +33,10 @@ function doPost(e) {
 function doGet(e) {
   const action = (e.parameter && e.parameter.action) || '';
   if (action === 'read') return readAll();
-  return jsonResponse({ success: true, message: 'Ramdev Dosa API is running ✅' });
+  return jsonResponse({ success: true, message: 'Ramdev Dosa Sales & Salary API is running ✅' });
 }
 
+// ─── Daily Entry Upsert ──────────────────────────────────────────────────────
 function upsertEntry(date, item) {
   if (!date || !item) {
     return jsonResponse({ success: false, error: 'Missing date or data' });
@@ -49,7 +46,6 @@ function upsertEntry(date, item) {
   const sheet = ss.getSheetByName(SHEET_NAME) || ss.getSheets()[0];
   const lastRow = sheet.getLastRow();
 
-  // Create Header Row if empty
   if (lastRow === 0) {
     sheet.appendRow([
       'Date',
@@ -63,7 +59,6 @@ function upsertEntry(date, item) {
     ]);
   }
 
-  // Delete existing entry for this date (bottom to top)
   const currentLast = sheet.getLastRow();
   if (currentLast > 1) {
     const dates = sheet.getRange(2, 1, currentLast - 1, 1).getValues();
@@ -102,6 +97,46 @@ function upsertEntry(date, item) {
   } catch(e) {}
 
   return jsonResponse({ success: true, message: 'Saved entry for ' + date });
+}
+
+// ─── Salary Entry Upsert ─────────────────────────────────────────────────────
+function upsertSalaryEntry(item) {
+  if (!item || !item.date) {
+    return jsonResponse({ success: false, error: 'Missing salary entry data' });
+  }
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let salarySheet = ss.getSheetByName(SALARY_SHEET_NAME);
+
+  if (!salarySheet) {
+    salarySheet = ss.insertSheet(SALARY_SHEET_NAME);
+    salarySheet.appendRow([
+      'Log ID',
+      'Date',
+      'Staff Name',
+      'Amount (₹)',
+      'Note'
+    ]);
+  }
+
+  const dateVal = new Date(item.date + 'T00:00:00');
+
+  salarySheet.appendRow([
+    item.id || '',
+    dateVal,
+    item.staffName || '',
+    Number(item.amount || 0),
+    item.note || ''
+  ]);
+
+  try {
+    const newLast = salarySheet.getLastRow();
+    if (newLast >= 2) {
+      salarySheet.getRange(2, 2, newLast - 1, 1).setNumberFormat('DD/MM/YYYY');
+    }
+  } catch(e) {}
+
+  return jsonResponse({ success: true, message: 'Saved salary log for ' + item.staffName });
 }
 
 function readAll() {

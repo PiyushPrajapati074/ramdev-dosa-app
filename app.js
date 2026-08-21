@@ -1,14 +1,19 @@
 // ===================================
-//  RAMDEV DOSA – SALES & EXPENSES APP
+//  RAMDEV DOSA – SALES, EXPENSES & SALARY APP
 //  app.js – Full application logic
 // ===================================
 
-const STORAGE_KEY    = 'ramdev_dosa_entries_v3';
-const SCRIPT_URL_KEY = 'ramdev_dosa_script_url';
+const STORAGE_KEY        = 'ramdev_dosa_entries_v3';
+const STAFF_STORAGE_KEY  = 'ramdev_dosa_staff_v1';
+const SALARY_LOG_KEY     = 'ramdev_dosa_salary_log_v1';
+const SCRIPT_URL_KEY     = 'ramdev_dosa_script_url';
 
 // ── State ──────────────────────────────────────────────────
 let entries       = loadEntries();
+let staffList     = loadStaff();
+let salaryLog     = loadSalaryLog();
 let scriptUrl     = localStorage.getItem(SCRIPT_URL_KEY) || '';
+
 let editingKey    = null;
 let deletingKey   = null;
 let activeTab     = 'entry';
@@ -26,6 +31,7 @@ const openSettingsBtn = document.getElementById('open-settings-btn');
 const tabs          = document.querySelectorAll('.tab');
 const tabContents   = document.querySelectorAll('.tab-content');
 
+// Entry Tab
 const entryDate          = document.getElementById('entry-date');
 const cashIncomeInput    = document.getElementById('cash-income');
 const onlineIncomeInput  = document.getElementById('online-income');
@@ -33,15 +39,36 @@ const cashExpenseInput   = document.getElementById('cash-expense');
 const onlineExpenseInput = document.getElementById('online-expense');
 const submitBtn          = document.getElementById('submit-btn');
 
+// History Tab
 const historyFilter  = document.getElementById('history-filter-month');
 const clearFilterBtn = document.getElementById('clear-filter-btn');
 const historyList    = document.getElementById('history-list');
 
+// Salary Tab
+const openAddStaffBtn   = document.getElementById('open-add-staff-btn');
+const staffChips        = document.getElementById('staff-chips');
+const salaryDate        = document.getElementById('salary-date');
+const salaryStaffSelect = document.getElementById('salary-staff-select');
+const salaryAmount      = document.getElementById('salary-amount');
+const saveSalaryEntryBtn= document.getElementById('save-salary-entry-btn');
+const salaryLedgerMonth = document.getElementById('salary-ledger-month');
+const staffLedgerCards  = document.getElementById('staff-ledger-cards');
+const salaryHistoryList = document.getElementById('salary-history-list');
+
+// Add Staff Modal
+const addStaffModal     = document.getElementById('add-staff-modal');
+const newStaffName      = document.getElementById('new-staff-name');
+const newStaffSalary    = document.getElementById('new-staff-salary');
+const saveNewStaffBtn   = document.getElementById('save-new-staff-btn');
+const cancelAddStaffBtn = document.getElementById('cancel-add-staff-btn');
+
+// Summary Tab
 const sumMonthSelect   = document.getElementById('summary-month-select');
 const sumTotalSales    = document.getElementById('sum-total-sales');
 const sumCashSales     = document.getElementById('sum-cash-sales');
 const sumOnlineSales   = document.getElementById('sum-online-sales');
 const sumTotalExpenses = document.getElementById('sum-total-expenses');
+const sumTotalSalaryExp= document.getElementById('sum-total-salary-exp');
 const sumGrossProfit   = document.getElementById('sum-gross-profit');
 const sumProfitMinus550= document.getElementById('sum-profit-minus550');
 const sumCut5Percent   = document.getElementById('sum-cut-5percent');
@@ -49,6 +76,7 @@ const sumFinalProfit   = document.getElementById('sum-final-profit');
 const sumRatio         = document.getElementById('sum-ratio');
 const barChart         = document.getElementById('bar-chart');
 
+// Edit Entry Modal
 const editModal        = document.getElementById('edit-modal');
 const editDateLabel    = document.getElementById('edit-date-label');
 const editCashIncome   = document.getElementById('edit-cash-income');
@@ -58,6 +86,7 @@ const editOnlineExpense= document.getElementById('edit-online-expense');
 const saveEditBtn      = document.getElementById('save-edit-btn');
 const cancelEditBtn    = document.getElementById('cancel-edit-btn');
 
+// Delete Modal
 const deleteModal     = document.getElementById('delete-modal');
 const deleteDateLabel = document.getElementById('delete-date-label');
 const confirmDeleteBtn= document.getElementById('confirm-delete-btn');
@@ -68,7 +97,9 @@ const toast         = document.getElementById('toast');
 
 // ── INIT ───────────────────────────────────────────────────
 window.addEventListener('DOMContentLoaded', () => {
-  entryDate.value = todayString();
+  entryDate.value  = todayString();
+  salaryDate.value = todayString();
+  salaryLedgerMonth.value = todayString().slice(0, 7);
 
   setTimeout(() => {
     splash.classList.add('fade-out');
@@ -112,6 +143,9 @@ function showApp() {
   app.classList.remove('hidden');
   updateSyncBadge();
   renderHistory();
+  renderStaffSection();
+  renderSalaryHistory();
+  renderStaffLedger();
   populateSummaryMonths();
   renderSummary();
 }
@@ -127,11 +161,12 @@ tabs.forEach(tab => {
     });
     activeTab = target;
     if (target === 'history') renderHistory();
+    if (target === 'salary')  { renderStaffSection(); renderStaffLedger(); renderSalaryHistory(); }
     if (target === 'summary') { populateSummaryMonths(); renderSummary(); }
   });
 });
 
-// ── SUBMIT ENTRY ───────────────────────────────────────────
+// ── SUBMIT DAILY ENTRY ──────────────────────────────────────
 submitBtn.addEventListener('click', async () => {
   const date     = entryDate.value;
   const cashIn   = parseNum(cashIncomeInput.value);
@@ -160,14 +195,10 @@ submitBtn.addEventListener('click', async () => {
     savedAt: new Date().toISOString()
   };
 
-  // Store locally
   entries[date] = entry;
   saveEntries();
-
-  // Cloud sync
   await syncToSheet(entry);
 
-  // Reset form
   cashIncomeInput.value    = '';
   onlineIncomeInput.value  = '';
   cashExpenseInput.value   = '';
@@ -180,7 +211,7 @@ submitBtn.addEventListener('click', async () => {
   renderSummary();
 });
 
-// ── HISTORY ────────────────────────────────────────────────
+// ── HISTORY TAB ────────────────────────────────────────────
 historyFilter.addEventListener('change', renderHistory);
 clearFilterBtn.addEventListener('click', () => {
   historyFilter.value = '';
@@ -251,6 +282,186 @@ function renderHistory() {
     btn.addEventListener('click', () => openDeleteModal(btn.dataset.key))
   );
 }
+
+// ── STAFF & SALARY TAB LOGIC ───────────────────────────────
+openAddStaffBtn.addEventListener('click', () => {
+  newStaffName.value   = '';
+  newStaffSalary.value = '';
+  addStaffModal.classList.remove('hidden');
+});
+
+cancelAddStaffBtn.addEventListener('click', () => {
+  addStaffModal.classList.add('hidden');
+});
+document.getElementById('add-staff-overlay').addEventListener('click', () => {
+  addStaffModal.classList.add('hidden');
+});
+
+saveNewStaffBtn.addEventListener('click', () => {
+  const name   = newStaffName.value.trim();
+  const salary = parseNum(newStaffSalary.value);
+
+  if (!name) { showToast('👤 કર્મચારીનું નામ ઉમેરો', 'error'); return; }
+
+  const id = 'st_' + Date.now();
+  staffList.push({ id, name, salary });
+  saveStaff();
+
+  addStaffModal.classList.add('hidden');
+  renderStaffSection();
+  renderStaffLedger();
+  showToast('👤 નવો કર્મચારી ઉમેરાયો: ' + name, 'success');
+});
+
+function renderStaffSection() {
+  if (staffList.length === 0) {
+    staffChips.innerHTML = `<span style="font-size:12px; color:var(--text-muted)">કોઈ કર્મચારી ઉમેરાયેલ નથી. + નવો કર્મચારી પર ક્લિક કરો.</span>`;
+  } else {
+    staffChips.innerHTML = staffList.map(st => `
+      <div class="staff-chip">
+        <span>👤 ${st.name}</span>
+        <span class="salary-tag">${formatRupee(st.salary)}/મહિને</span>
+        <button class="remove-staff-btn" onclick="deleteStaff('${st.id}')" title="કાઢી નાખો">✕</button>
+      </div>
+    `).join('');
+  }
+
+  salaryStaffSelect.innerHTML = staffList.length === 0
+    ? `<option value="">-- કર્મચારી ઉમેરો --</option>`
+    : staffList.map(st => `<option value="${st.id}">${st.name} (${formatRupee(st.salary)}/માસિક)</option>`).join('');
+}
+
+window.deleteStaff = function(id) {
+  staffList = staffList.filter(s => s.id !== id);
+  saveStaff();
+  renderStaffSection();
+  renderStaffLedger();
+  showToast('🗑️ કર્મચારી કાઢી નાખ્યો', 'error');
+};
+
+// Save Salary Entry
+saveSalaryEntryBtn.addEventListener('click', async () => {
+  const date    = salaryDate.value;
+  const staffId = salaryStaffSelect.value;
+  const amount  = parseNum(salaryAmount.value);
+
+  if (!date) { showToast('📅 તારીખ પસંદ કરો', 'error'); return; }
+  if (!staffId) { showToast('👤 કર્મચારી પસંદ કરો', 'error'); return; }
+  if (amount <= 0) { showToast('💰 રકમ ઉમેરો', 'error'); return; }
+
+  const staff = staffList.find(s => s.id === staffId);
+  const staffName = staff ? staff.name : 'Unknown';
+
+  const entry = {
+    id: 'sal_' + Date.now(),
+    date,
+    staffId,
+    staffName,
+    amount,
+    createdAt: new Date().toISOString()
+  };
+
+  salaryLog.push(entry);
+  saveSalaryLog();
+
+  await syncSalaryToSheet(entry);
+
+  salaryAmount.value = '';
+
+  showToast(`✅ ${staffName} ને ${formatRupee(amount)} સેવ થયો`, 'success');
+
+  renderSalaryHistory();
+  renderStaffLedger();
+  renderSummary();
+});
+
+salaryLedgerMonth.addEventListener('change', renderStaffLedger);
+
+function renderStaffLedger() {
+  const month = salaryLedgerMonth.value; // YYYY-MM
+
+  if (staffList.length === 0) {
+    staffLedgerCards.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">👥</div>
+        <p>હિસાબ જોવા માટે કર્મચારીઓ ઉમેરો.</p>
+      </div>`;
+    return;
+  }
+
+  staffLedgerCards.innerHTML = staffList.map(st => {
+    const staffLogs = salaryLog.filter(l => l.staffId === st.id && l.date.startsWith(month));
+    const totalPaidInMonth = staffLogs.reduce((acc, l) => acc + l.amount, 0);
+
+    const fixedSalary = st.salary || 0;
+    const remainingBalance = fixedSalary - totalPaidInMonth;
+
+    return `
+      <div class="staff-ledger-card">
+        <div class="staff-ledger-header">
+          <div>
+            <div class="staff-ledger-name">👤 ${st.name}</div>
+            <div class="staff-ledger-fixed">માસિક નક્કી કરેલ: <strong style="color:var(--primary)">${formatRupee(fixedSalary)}</strong></div>
+          </div>
+        </div>
+        <div class="staff-ledger-stats" style="grid-template-columns: 1fr 1fr">
+          <div>
+            <div class="staff-stat-label">કુલ આપેલ રકમ</div>
+            <div class="staff-stat-val" style="color:#F59E0B">${formatRupee(totalPaidInMonth)}</div>
+          </div>
+          <div>
+            <div class="staff-stat-label">બાકી નીકળતો પગાર</div>
+            <div class="staff-stat-val" style="color:${remainingBalance >= 0 ? '#10B981' : '#EF4444'}">${formatRupee(remainingBalance)}</div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderSalaryHistory() {
+  const logs = [...salaryLog].sort((a, b) => b.date.localeCompare(a.date));
+
+  if (logs.length === 0) {
+    salaryHistoryList.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">💸</div>
+        <p>કોઈ એડવાન્સ/પગાર ચૂકવણી હિસ્ટ્રી નથી.</p>
+      </div>`;
+    return;
+  }
+
+  salaryHistoryList.innerHTML = logs.map(l => {
+    const d    = new Date(l.date + 'T00:00:00');
+    const day  = d.getDate();
+    const mon  = d.toLocaleString('gu-IN', { month: 'short' });
+
+    return `
+      <div class="history-item">
+        <div class="history-date-badge" style="background:linear-gradient(135deg, rgba(139,92,246,0.2), rgba(139,92,246,0.1)); border-color:rgba(139,92,246,0.3)">
+          <div class="day" style="color:var(--salary-color)">${day}</div>
+          <div class="month">${mon}</div>
+        </div>
+        <div class="history-amounts">
+          <div class="history-row">
+            <span class="label">👤 ${l.staffName}</span>
+            <span class="val" style="color:#10B981">${formatRupee(l.amount)}</span>
+          </div>
+        </div>
+        <div class="history-actions">
+          <button class="icon-btn del" onclick="deleteSalaryLog('${l.id}')" title="કાઢી નાખો">🗑️</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+window.deleteSalaryLog = function(id) {
+  salaryLog = salaryLog.filter(l => l.id !== id);
+  saveSalaryLog();
+  renderSalaryHistory();
+  renderStaffLedger();
+  renderSummary();
+  showToast('🗑️ પગાર એન્ટ્રી કાઢી નાખી', 'error');
+};
 
 // ── EDIT MODAL ─────────────────────────────────────────────
 function openEditModal(key) {
@@ -334,7 +545,11 @@ document.getElementById('delete-modal-overlay').addEventListener('click', () => 
 
 // ── SUMMARY ────────────────────────────────────────────────
 function populateSummaryMonths() {
-  const months = [...new Set(Object.keys(entries).map(k => k.slice(0, 7)))].sort().reverse();
+  const allMonths = [
+    ...Object.keys(entries).map(k => k.slice(0, 7)),
+    ...salaryLog.map(l => l.date.slice(0, 7))
+  ];
+  const months = [...new Set(allMonths)].sort().reverse();
   const current = sumMonthSelect.value;
 
   sumMonthSelect.innerHTML = months.map(m => {
@@ -353,7 +568,7 @@ function renderSummary() {
   const keys  = Object.keys(entries).filter(k => !month || k.startsWith(month)).sort();
 
   let totSales = 0, totCashSales = 0, totOnlineSales = 0;
-  let totExpenses = 0;
+  let totDailyExpenses = 0;
   const dayData = [];
 
   keys.forEach(k => {
@@ -365,36 +580,38 @@ function renderSummary() {
     const tIn  = e.totalIncome || (cIn + oIn);
     const tExp = e.totalExpense || (cExp + oExp);
 
-    totCashSales   += cIn;
-    totOnlineSales += oIn;
-    totSales       += tIn;
-    totExpenses    += tExp;
+    totCashSales     += cIn;
+    totOnlineSales   += oIn;
+    totSales         += tIn;
+    totDailyExpenses += tExp;
 
     dayData.push({ key: k, income: tIn, expense: tExp });
   });
 
+  const monthSalaryLogs = salaryLog.filter(l => !month || l.date.startsWith(month));
+  const totSalaryExpenses = monthSalaryLogs.reduce((acc, l) => acc + l.amount, 0);
+
+  const totExpenses = totDailyExpenses + totSalaryExpenses;
+
   const totGrossProfit = totSales - totExpenses;
   
-  // Apply ₹550 fixed deduction ONLY ONCE for the entire month (if entries exist)
   const monthlyFixedDeduction = (keys.length > 0) ? 550 : 0;
   const profitMinus550 = totGrossProfit - monthlyFixedDeduction;
 
-  // 5% cut on remaining amount
   const cut5Percent = profitMinus550 > 0 ? (profitMinus550 * 0.05) : 0;
   
-  // Final Net Profit (remaining 95%)
   const finalProfit = profitMinus550 - cut5Percent;
 
   sumTotalSales.textContent    = formatRupee(totSales);
   sumCashSales.textContent     = formatRupee(totCashSales);
   sumOnlineSales.textContent   = formatRupee(totOnlineSales);
   sumTotalExpenses.textContent = formatRupee(totExpenses);
+  sumTotalSalaryExp.textContent= formatRupee(totSalaryExpenses);
   sumGrossProfit.textContent   = formatRupee(totGrossProfit);
   sumProfitMinus550.textContent= formatRupee(profitMinus550);
   sumCut5Percent.textContent   = formatRupee(cut5Percent);
   sumFinalProfit.textContent   = formatRupee(finalProfit);
 
-  // Income vs Expense Ratio %
   const totalVolume = totSales + totExpenses;
   if (totalVolume > 0) {
     const incPct = Math.round((totSales / totalVolume) * 100);
@@ -404,7 +621,6 @@ function renderSummary() {
     sumRatio.textContent = `આવક 0% / ખર્ચ 0%`;
   }
 
-  // Dual Bar Chart (Sales vs Expenses)
   const maxVal = Math.max(...dayData.map(d => Math.max(d.income, d.expense)), 1);
   barChart.innerHTML = dayData.length === 0
     ? '<div class="empty-state" style="padding:20px"><p>આ મહિનાનો કોઈ ડેટા નથી.</p></div>'
@@ -469,6 +685,30 @@ async function syncToSheet(entry) {
   }
 }
 
+async function syncSalaryToSheet(salaryEntry) {
+  if (!scriptUrl) return;
+
+  updateSyncBadge('syncing');
+  try {
+    const payload = JSON.stringify({
+      action: 'salary_upsert',
+      data: salaryEntry
+    });
+
+    await fetch(scriptUrl, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
+      body: payload,
+    });
+
+    updateSyncBadge('on');
+  } catch (err) {
+    console.warn('Salary Sync failed:', err);
+    updateSyncBadge('off');
+  }
+}
+
 function updateSyncBadge(state) {
   if (!scriptUrl) {
     syncStatus.textContent = '☁️ Local Mode';
@@ -512,6 +752,22 @@ function loadEntries() {
 }
 function saveEntries() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+}
+
+function loadStaff() {
+  try { return JSON.parse(localStorage.getItem(STAFF_STORAGE_KEY)) || []; }
+  catch { return []; }
+}
+function saveStaff() {
+  localStorage.setItem(STAFF_STORAGE_KEY, JSON.stringify(staffList));
+}
+
+function loadSalaryLog() {
+  try { return JSON.parse(localStorage.getItem(SALARY_LOG_KEY)) || []; }
+  catch { return []; }
+}
+function saveSalaryLog() {
+  localStorage.setItem(SALARY_LOG_KEY, JSON.stringify(salaryLog));
 }
 
 // ── UTILITIES ──────────────────────────────────────────────
